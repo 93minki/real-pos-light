@@ -10,6 +10,8 @@ export type OrderItem = {
 export type Order = {
   id: number;
   status: string;
+  orderDate: string | null;
+  orderNumber: number | null;
   items: OrderItem[];
   createdAt: Date;
   updatedAt: Date;

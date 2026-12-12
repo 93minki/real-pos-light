@@ -1,24 +1,24 @@
+import { printOrderNumber } from "@/lib/print";
 import { NextRequest, NextResponse } from "next/server";
 
-const FLASK_SERVER_URL = process.env.FLASK_SERVER_URL || "http://localhost:5000";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
 
-    const res = await fetch(`${FLASK_SERVER_URL}/print`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-
-    const data = await res.json();
-
-    if (!res.ok) {
-      return NextResponse.json(data, { status: res.status });
+    if (body?.orderNumber == null || body.orderNumber === "") {
+      return NextResponse.json({ error: "orderNumber is required" }, { status: 400 });
     }
 
-    return NextResponse.json(data);
+    const result = await printOrderNumber(String(body.orderNumber));
+
+    if (!result.ok) {
+      return NextResponse.json({ error: result.error }, { status: 503 });
+    }
+
+    return NextResponse.json({ status: "ok" });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "Unknown error" },
@@ -26,4 +26,3 @@ export async function POST(request: NextRequest) {
     );
   }
 }
-

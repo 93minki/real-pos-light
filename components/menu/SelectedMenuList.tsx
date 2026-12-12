@@ -1,4 +1,6 @@
+import { formatOrderNumber } from "@/lib/orderNumber";
 import { useSelectedMenuStore } from "@/store/useSelectedMenuStore";
+import { useRef } from "react";
 import { toast } from "sonner";
 import PaymentDialog from "./PaymentDialog";
 
@@ -13,7 +15,12 @@ const SelectedMenuList = () => {
     (state) => state.resetSelectedMenuList
   );
 
+  // 응답(주문+출력)을 기다리는 동안 다시 눌러 주문이 중복되지 않게 막는다.
+  const submittingRef = useRef(false);
+
   const handleOrder = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
@@ -40,23 +47,26 @@ const SelectedMenuList = () => {
 
       resetSelectedMenuList();
 
-      const printRes = await fetch("/api/print", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          orderNumber: 123, // test
-        }),
-      });
+      const order = await res.json();
+      const orderNumber = formatOrderNumber(order.orderNumber);
 
-      if (printRes.ok) {
-        toast.success("프린트 성공");
+      if (order.print?.ok) {
+        toast.success(`주문번호 ${orderNumber} 출력 완료`);
+      } else {
+        // 주문은 접수됐다. 출력은 자동으로 다시 시도하지 않는다.
+        toast.error(`주문번호 ${orderNumber} 출력 실패`, {
+          description: `주문은 접수되었습니다. (${
+            order.print?.error ?? "알 수 없는 오류"
+          })`,
+          duration: 10000,
+        });
       }
     } catch {
       toast.error("주문 실패", {
         description: "네트워크 오류가 발생했습니다.",
       });
+    } finally {
+      submittingRef.current = false;
     }
   };
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOrderNumber } from "@/lib/orderNumber";
 import { Order } from "@/lib/types/Order";
 import { useOrderStore } from "@/store/useOrderStore";
 import EditOrder from "./EditOrder";
@@ -62,6 +63,11 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
         <div className="px-3 py-2 bg-gradient-to-r from-orange-50 to-red-50 border-b border-gray-100">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
+              {order.orderNumber != null && (
+                <span className="text-3xl 2xl:text-5xl font-extrabold text-red-600">
+                  {formatOrderNumber(order.orderNumber)}
+                </span>
+              )}
               <div>
                 <p className="text-md font-bold text-gray-500">
                   {new Date(order.createdAt).toLocaleString("ko-KR", {
@@ -119,6 +125,11 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
     <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden">
       <div className="flex items-center justify-between px-4 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
         <div className="flex items-center gap-3">
+          {order.orderNumber != null && (
+            <span className="text-2xl sm:text-3xl font-extrabold text-red-600">
+              {formatOrderNumber(order.orderNumber)}
+            </span>
+          )}
           <div>
             <p className="text-xs sm:text-sm text-gray-500">
               {new Date(order.createdAt).toLocaleString("ko-KR", {
