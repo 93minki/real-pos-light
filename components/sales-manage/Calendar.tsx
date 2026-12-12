@@ -42,10 +42,10 @@ export const Calendar = ({
   }, [year, month]);
 
   return (
-    <div className="flex flex-col gap-2 mx-auto">
-      <div className="flex justify-between items-center px-2 py-1 bg-white rounded-lg shadow mb-1">
+    <div className="flex w-full flex-col gap-3">
+      <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 shadow">
         <SquareChevronLeft
-          className="cursor-pointer hover:text-blue-500 transition w-6 h-6"
+          className="h-9 w-9 cursor-pointer transition hover:text-blue-500 sm:h-11 sm:w-11"
           onClick={() => {
             if (month === 1) {
               setYear((prev) => prev - 1);
@@ -55,11 +55,11 @@ export const Calendar = ({
             }
           }}
         />
-        <span className="font-semibold text-base">
+        <span className="text-2xl font-bold sm:text-3xl">
           {year}년 {month}월
         </span>
         <SquareChevronRight
-          className="cursor-pointer hover:text-blue-500 transition w-6 h-6"
+          className="h-9 w-9 cursor-pointer transition hover:text-blue-500 sm:h-11 sm:w-11"
           onClick={() => {
             if (month === 12) {
               setYear((prev) => prev + 1);
@@ -71,11 +71,11 @@ export const Calendar = ({
         />
       </div>
 
-      <div className="grid grid-cols-7 gap-[2px] bg-white rounded-lg shadow p-1">
+      <div className="grid grid-cols-7 gap-1 rounded-lg bg-white p-2 shadow sm:gap-1.5 sm:p-3">
         {["일", "월", "화", "수", "목", "금", "토"].map((day, index) => (
           <div
             key={index}
-            className={`text-center font-bold py-[2px] text-xs ${
+            className={`py-1 text-center text-lg font-bold sm:text-xl ${
               index === 0
                 ? "text-red-500"
                 : index === 6
@@ -99,7 +99,7 @@ export const Calendar = ({
             <button
               key={i}
               disabled={arr === " "}
-              className={`w-8 h-8 flex items-center justify-center rounded-full transition border-none outline-none focus:ring-2 focus:ring-blue-400 text-xs
+              className={`flex aspect-square w-full min-w-11 items-center justify-center rounded-full border-none text-xl font-semibold outline-none transition focus:ring-2 focus:ring-blue-400 sm:text-2xl
                 ${
                   arr === " "
                     ? "bg-transparent cursor-default"

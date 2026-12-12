@@ -1,5 +1,6 @@
 "use client";
 
+import { formatOrderNumber } from "@/lib/orderNumber";
 import { Order } from "@/lib/types/Order";
 import { useOrderStore } from "@/store/useOrderStore";
 import EditOrder from "./EditOrder";
@@ -11,7 +12,6 @@ interface OrderCardProps {
 
 const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
   const completeOrder = useOrderStore((state) => state.completeOrder);
-  const deleteOrder = useOrderStore((state) => state.deleteOrder);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -57,19 +57,19 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
     0
   );
 
-  // Grid 레이아웃용 간소화된 카드
   if (layout === "grid") {
     return (
       <div className="bg-white rounded-xl shadow-md hover:shadow-lg transition-all duration-300 border border-gray-100 overflow-hidden flex flex-col h-full">
-        {/* 헤더 */}
-        <div className="p-3 bg-gradient-to-r from-orange-50 to-red-50 border-b border-gray-100">
+        <div className="px-3 py-2 bg-gradient-to-r from-orange-50 to-red-50 border-b border-gray-100">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-orange-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
-                {order.id}
-              </div>
+              {order.orderNumber != null && (
+                <span className="text-3xl 2xl:text-5xl font-extrabold text-red-600">
+                  {formatOrderNumber(order.orderNumber)}
+                </span>
+              )}
               <div>
-                <p className="text-xs text-gray-500">
+                <p className="text-md font-bold text-gray-500">
                   {new Date(order.createdAt).toLocaleString("ko-KR", {
                     month: "2-digit",
                     day: "2-digit",
@@ -81,31 +81,25 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {/* 수정 아이콘 */}
-              <EditOrder order={order} />
+              <EditOrder order={order} price={totalPrice} />
             </div>
           </div>
         </div>
-
-        {/* 메뉴 목록 (스크롤 가능) */}
-        <div className="flex-1 p-3 overflow-y-auto max-h-32">
+        <div className="flex-1 p-3 overflow-y-auto">
           <div className="space-y-2">
-            {order.items.map((item, index) => (
+            {order.items.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between text-sm"
+                className="flex items-center justify-between text-xl 2xl:text-5xl"
               >
                 <div className="flex items-center gap-2">
-                  <span className="w-5 h-5 bg-gray-100 rounded text-xs flex items-center justify-center font-semibold text-gray-600">
-                    {index + 1}
-                  </span>
                   <span className="font-medium text-gray-900 truncate">
                     {item.menu.name}
                   </span>
                 </div>
                 <div className="text-right">
                   <div className="font-semibold text-gray-900">
-                    {item.quantity}개
+                    {item.quantity}
                   </div>
                 </div>
               </div>
@@ -113,31 +107,11 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
           </div>
         </div>
 
-        {/* 총액 */}
-        <div className="px-3 py-2 bg-gray-50 border-t border-gray-100">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-bold text-gray-900">총액</span>
-            <span className="text-lg font-bold text-orange-600">
-              {totalPrice.toLocaleString()}원
-            </span>
-          </div>
-        </div>
-
-        {/* 액션 버튼 (고정) */}
-        <div className="p-3 bg-white border-t border-gray-100 flex gap-2">
-          {order.status === "IN_PROGRESS" && (
-            <button
-              onClick={() => deleteOrder(order.id)}
-              className="flex-1 bg-red-300 hover:bg-red-400 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
-            >
-              취소
-            </button>
-          )}
-
+        <div className="p-3 bg-white border-t border-gray-100">
           {order.status === "IN_PROGRESS" && (
             <button
               onClick={() => completeOrder(order.id)}
-              className="flex-2 px-3 py-2 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
+              className="w-full px-3 py-2 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
             >
               완료
             </button>
@@ -147,18 +121,17 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
     );
   }
 
-  // 기존 List 레이아웃
   return (
     <div className="bg-white rounded-2xl shadow-lg hover:shadow-xl transition-all duration-300 border border-gray-100 overflow-hidden">
-      {/* 헤더 */}
-      <div className="flex items-center justify-between p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
+      <div className="flex items-center justify-between px-4 py-1.5 bg-gradient-to-r from-blue-50 to-indigo-50 border-b border-gray-100">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white font-bold text-sm">
-            #{order.id}
-          </div>
+          {order.orderNumber != null && (
+            <span className="text-2xl sm:text-3xl font-extrabold text-red-600">
+              {formatOrderNumber(order.orderNumber)}
+            </span>
+          )}
           <div>
-            <h3 className="font-semibold text-gray-900">주문 #{order.id}</h3>
-            <p className="text-sm text-gray-500">
+            <p className="text-xs sm:text-sm text-gray-500">
               {new Date(order.createdAt).toLocaleString("ko-KR", {
                 month: "2-digit",
                 day: "2-digit",
@@ -170,7 +143,7 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
           </div>
         </div>
         <div
-          className={`px-3 py-1.5 rounded-full text-sm font-medium border ${getStatusColor(
+          className={`hidden sm:block px-3 py-1.5 rounded-full text-sm font-medium border ${getStatusColor(
             order.status
           )}`}
         >
@@ -179,65 +152,40 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
         </div>
       </div>
 
-      {/* 메뉴 목록 */}
-      <div className="p-4 space-y-3">
-        {order.items.map((item, index) => (
+      <div className="p-4">
+        {order.items.map((item) => (
           <div
             key={item.id}
-            className="flex items-center justify-between py-2 border-b border-gray-50 last:border-b-0"
+            className="flex items-center justify-between py-2 border-b border-gray-50 last:border-b-0 text-xl 2xl:text-2xl"
           >
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-xs font-semibold text-gray-600">
-                {index + 1}
-              </div>
-              <div>
-                <h4 className="font-medium text-gray-900">{item.menu.name}</h4>
-                <p className="text-sm text-gray-500">{item.menu.category}</p>
-              </div>
+              <h4 className="font-medium text-gray-900">{item.menu.name}</h4>
+              <span className="hidden xl:block px-2 py-1 bg-blue-100 text-blue-600 rounded-lg text-sm font-semibold">
+                {item.quantity}개
+              </span>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2">
-                <span className="text-sm text-gray-500">수량:</span>
-                <span className="w-8 h-8 bg-blue-100 text-blue-600 rounded-lg flex items-center justify-center text-sm font-semibold">
-                  {item.quantity}
-                </span>
+            <div className="text-right">
+              <div className="font-semibold text-gray-900">
+                {(item.price * item.quantity).toLocaleString()}원
+                <span className="sm:hidden">({item.quantity})</span>
               </div>
-              <div className="text-right">
-                <div className="font-semibold text-gray-900">
-                  {(item.price * item.quantity).toLocaleString()}원
-                </div>
-                <div className="text-xs text-gray-500">
-                  {item.price.toLocaleString()}원 × {item.quantity}
-                </div>
+              <div className="hidden sm:block text-xs text-gray-500">
+                {item.price.toLocaleString()}원 ×{" "}
+                <span className="font-extrabold">{item.quantity}</span>
               </div>
             </div>
           </div>
         ))}
       </div>
 
-      {/* 총액 */}
       <div className="px-4 py-3 bg-gray-50 border-t border-gray-100">
         <div className="flex items-center justify-between">
-          <span className="text-lg font-bold text-gray-900">총 결제금액</span>
-          <span className="text-2xl font-bold text-blue-600">
+          <span className="text-xs lg:text-lg font-bold text-gray-900">
+            총 결제금액
+          </span>
+          <span className="text-sm lg:text-2xl font-bold text-blue-600">
             {totalPrice.toLocaleString()}원
           </span>
-        </div>
-      </div>
-
-      {/* 액션 버튼 */}
-      <div className="p-4 bg-white border-t border-gray-100">
-        <div className="flex gap-2">
-          {order.status === "주문완료" && (
-            <button className="flex-1 px-4 py-2 bg-orange-500 hover:bg-orange-600 text-white font-medium rounded-lg transition-colors duration-200">
-              조리 시작
-            </button>
-          )}
-          {order.status === "조리중" && (
-            <button className="flex-1 px-4 py-2 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors duration-200">
-              완료 처리
-            </button>
-          )}
         </div>
       </div>
     </div>

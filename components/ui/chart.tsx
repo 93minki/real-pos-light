@@ -4,7 +4,6 @@ import { cn } from "@/lib/utils";
 import * as React from "react";
 import * as RechartsPrimitive from "recharts";
 
-// Chart container
 const ChartContainer = React.forwardRef<
   HTMLDivElement,
   React.ComponentProps<"div"> & {
@@ -17,6 +16,13 @@ const ChartContainer = React.forwardRef<
   const uniqueId = React.useId();
   const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
 
+  const domProps = Object.fromEntries(
+    Object.entries(props as Record<string, unknown>).filter(
+      ([key]) =>
+        !["chartHeight", "chartWidth", "iconSize", "onBBoxUpdate"].includes(key)
+    )
+  );
+
   return (
     <div
       data-chart={chartId}
@@ -25,7 +31,7 @@ const ChartContainer = React.forwardRef<
         "flex aspect-video justify-center text-xs [&_.recharts-cartesian-axis-tick_text]:fill-muted-foreground [&_.recharts-cartesian-grid_line[stroke='#ccc']]:stroke-border/50 [&_.recharts-curve.recharts-tooltip-cursor]:stroke-border [&_.recharts-dot[stroke='#fff']]:stroke-transparent [&_.recharts-layer]:outline-none [&_.recharts-polar-grid_[stroke='#ccc']]:stroke-border [&_.recharts-radial-bar-background-sector]:fill-muted [&_.recharts-rectangle.recharts-tooltip-cursor]:fill-muted/50 [&_.recharts-reference-line_[stroke='#ccc']]:stroke-border [&_.recharts-sector[stroke='#fff']]:stroke-transparent [&_.recharts-sector]:outline-none [&_.recharts-surface]:outline-none",
         className
       )}
-      {...props}
+      {...domProps}
     >
       <RechartsPrimitive.ResponsiveContainer>
         {React.cloneElement(
@@ -40,7 +46,6 @@ const ChartContainer = React.forwardRef<
 });
 ChartContainer.displayName = "Chart";
 
-// Chart tooltip
 const ChartTooltip = RechartsPrimitive.Tooltip;
 
 const ChartTooltipContent = React.forwardRef<
@@ -76,9 +81,6 @@ const ChartTooltipContent = React.forwardRef<
       }
 
       const [item] = payload;
-      // const key = `${labelKey || item.dataKey || item.name || "value"}`;
-      // const value =
-      //   item.value && item.dataKey ? item.payload[item.dataKey] : item.value;
 
       if (labelFormatter && typeof label === "string") {
         return labelFormatter(label, [item]);
@@ -91,13 +93,11 @@ const ChartTooltipContent = React.forwardRef<
       return null;
     }
 
-    // const [item] = payload;
-
     return (
       <div
         ref={ref}
         className={cn(
-          "grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+          "grid min-w-[12rem] items-start gap-2 rounded-lg border border-border/50 bg-background px-4 py-3 text-2xl shadow-xl",
           className
         )}
       >
@@ -111,7 +111,7 @@ const ChartTooltipContent = React.forwardRef<
             <div
               key={item.dataKey}
               className={cn(
-                "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
+                "flex w-full flex-wrap items-stretch gap-3 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-muted-foreground",
                 color || item.color
               )}
             >
@@ -124,13 +124,13 @@ const ChartTooltipContent = React.forwardRef<
                   item.payload
                 )
               ) : (
-                <div className="flex flex-1 items-center gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:flex-shrink-0 [&>svg]:text-muted-foreground">
+                <div className="flex flex-1 items-center gap-3 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:flex-shrink-0 [&>svg]:text-muted-foreground">
                   {!hideIndicator && (
                     <div
                       className={cn(
                         "shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg]",
                         {
-                          "h-2.5 w-2.5": indicator === "dot",
+                          "h-4 w-4": indicator === "dot",
                           "w-0 border-l-2": indicator === "line",
                           "w-0 border-l-2 border-dashed":
                             indicator === "dashed",
@@ -173,7 +173,6 @@ const ChartTooltipContent = React.forwardRef<
 );
 ChartTooltipContent.displayName = "ChartTooltip";
 
-// Chart legend
 const ChartLegend = RechartsPrimitive.Legend;
 
 const ChartLegendContent = React.forwardRef<
@@ -199,6 +198,15 @@ const ChartLegendContent = React.forwardRef<
       return null;
     }
 
+    const domProps = Object.fromEntries(
+      Object.entries(props as Record<string, unknown>).filter(
+        ([key]) =>
+          !["chartHeight", "chartWidth", "iconSize", "onBBoxUpdate"].includes(
+            key
+          )
+      )
+    );
+
     return (
       <div
         ref={ref}
@@ -207,7 +215,7 @@ const ChartLegendContent = React.forwardRef<
           verticalAlign === "top" ? "pb-3" : "pt-3",
           className
         )}
-        {...props}
+        {...domProps}
       >
         {payload.map((item) => (
           <div
@@ -239,7 +247,6 @@ const ChartLegendContent = React.forwardRef<
 );
 ChartLegendContent.displayName = "ChartLegend";
 
-// Re-export all the recharts primitives that are used in the charts.
 export {
   Area,
   AreaChart,
@@ -277,7 +284,6 @@ export {
   ChartTooltipContent,
 };
 
-// Chart configuration
 export type ChartConfig = {
   [k in string]: {
     label?: React.ReactNode;

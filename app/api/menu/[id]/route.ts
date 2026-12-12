@@ -1,6 +1,3 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-// 메뉴 수정, 메뉴 삭제? 삭제는 하지 않을 예정
-// 메뉴 수정은 이름, 가격, 카테고리, 설명, 활성화 여부 등을 수정함
 
 import { PrismaClient } from "@prisma/client";
 import { NextResponse } from "next/server";
@@ -38,7 +35,7 @@ export async function PATCH(
     return NextResponse.json(updatedMenu);
   } catch (error) {
     console.error(error);
-
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
     if ((error as any).code === "P2025") {
       return NextResponse.json(
         { error: "해당 메뉴가 존재하지 않습니다" },

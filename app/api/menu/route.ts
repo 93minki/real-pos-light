@@ -5,6 +5,9 @@ const prisma = new PrismaClient();
 
 export async function GET() {
   const menus = await prisma.menu.findMany({
+    include: {
+      category: true,
+    },
     orderBy: { id: "desc" },
   });
   return NextResponse.json(menus);
@@ -13,7 +16,7 @@ export async function GET() {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const { name, price, category, description, isActive } = body;
+    const { name, price, categoryId, description, isActive } = body;
 
     if (!name || !price) {
       return NextResponse.json(
@@ -26,7 +29,7 @@ export async function POST(req: Request) {
       data: {
         name,
         price,
-        category,
+        categoryId,
         description,
         isActive: isActive ?? true,
       },

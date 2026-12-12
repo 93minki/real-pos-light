@@ -41,7 +41,7 @@ const PaymentDialog = ({
       }}
     >
       <DialogTrigger
-        className={`w-full py-4 rounded-xl font-bold text-lg transition-all duration-200 ${
+        className={`w-full py-2 sm:py-4 rounded-xl font-bold text-sm sm:text-lg transition-all duration-200 ${
           disabled
             ? "bg-gray-200 text-gray-500 cursor-not-allowed"
             : "bg-blue-500 hover:bg-blue-600 text-white shadow-lg hover:shadow-xl"
@@ -50,17 +50,14 @@ const PaymentDialog = ({
         🛒 주문하기
       </DialogTrigger>
       <DialogContent className="bg-white rounded-2xl shadow-2xl border-0 flex flex-col max-w-md w-[90vw]">
-        <DialogHeader className="space-y-3 pb-6">
+        <DialogHeader className="space-y-3 ">
           <DialogTitle className="text-2xl font-bold text-gray-900 text-center">
             💳 결제
           </DialogTitle>
-          <DialogDescription className="text-gray-600 text-center">
-            결제 방법을 선택하고 완료해주세요
-          </DialogDescription>
+          <DialogDescription className="text-gray-600 text-center"></DialogDescription>
         </DialogHeader>
 
         <div className="space-y-6">
-          {/* 결제 금액 표시 */}
           <div className="bg-blue-50 rounded-xl p-4 border-2 border-blue-200">
             <div className="text-center">
               <div className="text-sm text-blue-600 font-medium">결제 금액</div>
@@ -70,7 +67,6 @@ const PaymentDialog = ({
             </div>
           </div>
 
-          {/* 받은 금액 및 거스름돈 계산 */}
           <div className="space-y-4">
             <div className="text-sm font-semibold text-gray-700">받은 금액</div>
 
@@ -82,7 +78,6 @@ const PaymentDialog = ({
               </div>
             </div>
 
-            {/* 금액 버튼들 */}
             <div className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
                 <button
@@ -123,7 +118,6 @@ const PaymentDialog = ({
                 </button>
               </div>
 
-              {/* 초기화 버튼 */}
               <button
                 onClick={resetAmount}
                 className="w-full py-4 bg-red-100 hover:bg-red-200 text-red-700 rounded-xl font-bold text-lg transition-colors"
@@ -132,7 +126,6 @@ const PaymentDialog = ({
               </button>
             </div>
 
-            {/* 거스름돈 표시 */}
             <div
               className={`rounded-xl p-4 border-2 ${
                 isEnough

@@ -1,10 +1,11 @@
 "use client";
 
 import { Order } from "@/lib/types/Order";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Calendar } from "./Calendar";
-import DailySalesChart from "./DailySalesChart";
-import MonthlyOrderList from "./MonthlyOrderList";
+import DailyOrderList from "./DailyOrderList";
+import DailySalesBarChart from "./DailySalesBarChart";
+import { HourlySalesChart } from "./HourlySalesChart";
 import MonthlySalesChart from "./MonthlySalesChart";
 
 const SalesManagePage = () => {
@@ -13,12 +14,8 @@ const SalesManagePage = () => {
   const [month, setMonth] = useState<number>(date.getMonth() + 1);
   const [day, setDay] = useState<number>(date.getDate());
 
-  const [chartType, setChartType] = useState<"monthly" | "daily">("monthly");
-
-  // 월별 주문 데이터 상태
   const [monthlyOrders, setMonthlyOrders] = useState<Order[]>([]);
-
-  // 월별 주문 데이터 fetch
+  const [chartOrList, setChartOrList] = useState<"chart" | "list">("chart");
   useEffect(() => {
     const fetchMonthlyOrders = async () => {
       try {
@@ -39,82 +36,102 @@ const SalesManagePage = () => {
     fetchMonthlyOrders();
   }, [year, month]);
 
-  // 선택된 날짜의 주문만 필터링
-  const dailyOrders = monthlyOrders.filter((order) => {
-    const orderDate = new Date(order.createdAt);
+  const dailyOrders = useMemo(() => {
+    return monthlyOrders.filter((order) => {
+      const orderDate = new Date(order.createdAt);
+      return (
+        orderDate.getFullYear() === year &&
+        orderDate.getMonth() === month - 1 &&
+        orderDate.getDate() === day &&
+        order.status === "COMPLETED"
+      );
+    });
+  }, [monthlyOrders, year, month, day]);
+
+  const sortedOrders = dailyOrders.sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+  );
+
+  const dailySales = dailyOrders.reduce((acc, order) => {
     return (
-      orderDate.getFullYear() === year &&
-      orderDate.getMonth() === month - 1 &&
-      orderDate.getDate() === day &&
-      order.status === "COMPLETED"
+      acc +
+      order.items.reduce((acc, item) => acc + item.price * item.quantity, 0)
     );
-  });
+  }, 0);
 
   return (
-    <div className="w-full h-screen bg-gray-50 p-6 pt-20">
-      <div className="mx-auto h-full">
-        <div className="grid grid-cols-12 grid-rows-3 gap-6 h-full">
-          {/* 왼쪽: 캘린더 */}
-          <div className="flex items-center justify-center col-span-2 ">
-            <Calendar
-              year={year}
-              setYear={setYear}
-              month={month}
-              setMonth={setMonth}
-              day={day}
-              setDay={setDay}
-            />
-          </div>
-
-          {/* 오른쪽: 주문 리스트 */}
-          <div className="col-span-10 row-span-3 bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-            <MonthlyOrderList
-              orders={dailyOrders}
+    <div className="w-full h-dvh bg-gray-50 p-6 pt-18 xl:pt-20">
+      <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-[28rem_minmax(0,1fr)]">
+        <div className="flex min-h-0 w-full max-w-[28rem] flex-col gap-4">
+          <Calendar
+            year={year}
+            setYear={setYear}
+            month={month}
+            setMonth={setMonth}
+            day={day}
+            setDay={setDay}
+          />
+          <div className="min-h-0 flex-1">
+            <MonthlySalesChart
+              orders={monthlyOrders}
               year={year}
               month={month}
-              selectedDay={day}
             />
           </div>
+        </div>
 
-          {/* 하단: 차트 토글 */}
-          <div className="flex flex-col justify-center col-span-2 row-span-2">
-            <div className="flex gap-2 p-4">
-              <button
-                onClick={() => {
-                  setChartType("monthly");
-                }}
-                className={`w-full h-10 ${
-                  chartType === "monthly" ? "bg-gray-500" : "bg-gray-400"
-                }  text-white rounded-lg`}
-              >
-                월 매출 차트
-              </button>
-              <button
-                onClick={() => {
-                  setChartType("daily");
-                }}
-                className={`w-full h-10 ${
-                  chartType === "daily" ? "bg-gray-500" : "bg-gray-400"
-                }  text-white rounded-lg`}
-              >
-                일일 매출 차트
-              </button>
+        <div className="flex h-full min-h-0 flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
+          {chartOrList === "chart" ? (
+            <div className="p-6 flex flex-col h-full">
+              <div className="flex items-center justify-between flex-none mb-4">
+                <h2
+                  className="text-2xl font-bold text-gray-900 cursor-pointer"
+                  onClick={() => setChartOrList("list")}
+                >
+                  {month}월 {day}일 판매량
+                </h2>
+                <p className="text-2xl text-gray-900 font-bold flex flex-col items-end">
+                  <span>{dailySales.toLocaleString()}원</span>
+                  <span className="text-lg font-medium text-gray-600">
+                    완료 주문 {sortedOrders.length}건
+                  </span>
+                </p>
+              </div>
+              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+                <div className="h-[420px] shrink-0">
+                  <DailySalesBarChart orders={dailyOrders} />
+                </div>
+                <HourlySalesChart orders={dailyOrders} />
+              </div>
             </div>
-            {chartType === "monthly" ? (
-              <MonthlySalesChart
-                orders={monthlyOrders}
-                year={year}
-                month={month}
-              />
-            ) : (
-              <DailySalesChart
-                orders={dailyOrders}
-                year={year}
-                month={month}
-                day={day}
-              />
-            )}
-          </div>
+          ) : (
+            <div className="flex-1 overflow-hidden">
+              <div className="h-full flex flex-col">
+                <div className="flex items-center justify-between">
+                  <div className="px-6 py-4 border-b border-gray-100">
+                    <h2
+                      className="text-lg font-semibold text-gray-900 cursor-pointer"
+                      onClick={() => setChartOrList("chart")}
+                    >
+                      {year}년 {month}월 {day}일 주문 내역
+                    </h2>
+                    <p className="text-xs text-gray-600 mt-1">
+                      총 {sortedOrders.length}건의 완료된 주문
+                    </p>
+                  </div>
+                  <p className="text-xl text-gray-600 font-bold px-6 py-4">
+                    {dailySales.toLocaleString()}원
+                  </p>
+                </div>
+                <DailyOrderList
+                  orders={sortedOrders}
+                  year={year}
+                  month={month}
+                  selectedDay={day}
+                />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

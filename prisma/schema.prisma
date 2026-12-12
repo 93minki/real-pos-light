@@ -8,26 +8,48 @@ datasource db {
   url      = "file:./dev.db"
 }
 
-model Menu {
+model Category {
   id          Int          @id @default(autoincrement())
+  name        String       @unique
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  menus       Menu[]
+}
+
+model Menu {
+  id          Int           @id @default(autoincrement())
   name        String        
   price       Int
-  category    String?       
+  categoryId  Int           @default(1)   
   description String?
   isActive    Boolean       @default(true)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
 
+  category    Category      @relation(fields: [categoryId], references: [id])
   orderItems  OrderItem[]   
 }
 
 model Orders {
-  id         Int          @id @default(autoincrement())
-  status     OrderStatus   @default(IN_PROGRESS)
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  id          Int           @id @default(autoincrement())
+  status      OrderStatus   @default(IN_PROGRESS)
+  // 일별 주문번호: orderDate(YYYY-MM-DD, 노트북 현지 날짜) 안에서 1부터 증가
+  orderDate   String?
+  orderNumber Int?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
 
-  items      OrderItem[]  
+  items       OrderItem[]
+
+  @@unique([orderDate, orderNumber])
+}
+
+// 날짜별 마지막 주문번호. 주문을 삭제해도 번호가 재사용되지 않도록 따로 관리한다.
+model DailyOrderCounter {
+  date       String   @id
+  lastNumber Int      @default(0)
 }
 
 model OrderItem {
@@ -36,7 +58,7 @@ model OrderItem {
   price     Int     
   
   orderId   Int
-  order     Orders    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  order     Orders   @relation(fields: [orderId], references: [id], onDelete: Cascade)
 
   menuId    Int
   menu      Menu     @relation(fields: [menuId], references: [id], onDelete: Cascade)

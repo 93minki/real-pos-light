@@ -1,4 +1,6 @@
+import { useOrderStore } from "@/store/useOrderStore";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 interface SSEConnectionState {
   isConnected: boolean;
@@ -12,6 +14,7 @@ interface UseSSEConnectionOptions {
 }
 
 export const useSSEConnection = (options?: UseSSEConnectionOptions) => {
+  const fetchTodayOrders = useOrderStore((state) => state.fetchTodayOrders);
   const [state, setState] = useState<SSEConnectionState>({
     isConnected: false,
     isConnecting: false,
@@ -21,6 +24,18 @@ export const useSSEConnection = (options?: UseSSEConnectionOptions) => {
 
   const eventSourceRef = useRef<EventSource | null>(null);
   const reconnectTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const playNotificationSound = useCallback(() => {
+    try {
+      const audio = new Audio("/sounds/notification2.mp3");
+      audio.volume = 0.5;
+      audio.play().catch((err) => {
+        console.warn("사운드 재생 실패:", err);
+      });
+    } catch (error) {
+      console.warn("사운드 파일 로드 실패:", error);
+    }
+  }, []);
 
   const connect = useCallback(() => {
     if (eventSourceRef.current) {
@@ -44,9 +59,14 @@ export const useSSEConnection = (options?: UseSSEConnectionOptions) => {
 
     eventSource.onmessage = (event) => {
       console.log("SSE 이벤트 수신:", event.data);
-      // 이벤트 데이터를 부모 컴포넌트로 전달
-      if (options?.onMessage) {
-        options.onMessage(event.data);
+      if (event.data === "order-created") {
+        toast.success("주문 추가!");
+        playNotificationSound();
+        fetchTodayOrders();
+      } else if (event.data === "order-updated") {
+        fetchTodayOrders();
+      } else if (event.data === "order-deleted") {
+        fetchTodayOrders();
       }
     };
 
@@ -59,10 +79,9 @@ export const useSSEConnection = (options?: UseSSEConnectionOptions) => {
         lastError: "SSE 연결 오류",
       }));
 
-      // 자동 재연결 시도
       const maxAttempts = 5;
       if (state.reconnectAttempts < maxAttempts) {
-        const delay = Math.pow(2, state.reconnectAttempts) * 1000; // 지수 백오프
+        const delay = Math.pow(2, state.reconnectAttempts) * 1000;
         console.log(`${delay}ms 후 재연결 시도...`);
 
         reconnectTimeoutRef.current = setTimeout(() => {
