@@ -19,6 +19,7 @@ interface EditOrderProps {
 
 const EditOrder = ({ order, price }: EditOrderProps) => {
   const updateOrder = useOrderStore((state) => state.updateOrder);
+  const deleteOrder = useOrderStore((state) => state.deleteOrder);
 
   const [open, setOpen] = useState(false);
   const [editableItems, setEditableItems] = useState<Order["items"]>([]);
@@ -91,6 +92,11 @@ const EditOrder = ({ order, price }: EditOrderProps) => {
     setOpen(false);
   };
 
+  const handleDelete = async () => {
+    const deleted = await deleteOrder(order.id);
+    if (deleted) setOpen(false);
+  };
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger>
@@ -153,19 +159,27 @@ const EditOrder = ({ order, price }: EditOrderProps) => {
           </div>
         </div>
 
-        <div className="flex justify-center gap-2 pt-2">
+        <div className="flex items-center justify-between gap-2 pt-2">
           <button
-            className="px-4 py-2 rounded-lg border bg-gray-50 hover:bg-gray-100"
-            onClick={() => setOpen(false)}
+            className="px-4 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white"
+            onClick={handleDelete}
           >
-            취소
+            주문 삭제
           </button>
-          <button
-            className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"
-            onClick={handleConfirm}
-          >
-            확인
-          </button>
+          <div className="flex gap-2">
+            <button
+              className="px-4 py-2 rounded-lg border bg-gray-50 hover:bg-gray-100"
+              onClick={() => setOpen(false)}
+            >
+              닫기
+            </button>
+            <button
+              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white"
+              onClick={handleConfirm}
+            >
+              확인
+            </button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

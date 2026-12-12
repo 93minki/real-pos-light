@@ -1,106 +1,84 @@
-import { getMenuColor } from "@/lib/chartColors";
 import { Order } from "@/lib/types/Order";
 import * as React from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ChartConfig,
-  ChartContainer,
-  ChartLegend,
-  ChartLegendContent,
-  ChartTooltip,
-  ChartTooltipContent,
-  XAxis,
-  YAxis,
-} from "../ui/chart";
+import { Bar, BarChart, Cell, LabelList, XAxis, YAxis } from "recharts";
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 
-interface DailySalesBarChart {
+interface DailySalesBarChartProps {
   orders: Order[];
 }
 
-const DailySalesBarChart = ({ orders }: DailySalesBarChart) => {
+const BAR_COLORS = [
+  "#1d4ed8",
+  "#dc2626",
+  "#15803d",
+  "#c2410c",
+  "#7e22ce",
+  "#0e7490",
+  "#be185d",
+  "#a16207",
+];
+
+const chartConfig = {
+  sales: { label: "판매량" },
+} satisfies ChartConfig;
+
+const DailySalesBarChart = ({ orders }: DailySalesBarChartProps) => {
   const menuSales = React.useMemo(() => {
     const menuMap = new Map<string, number>();
 
     orders.forEach((order) => {
-      if (order.status === "COMPLETED") {
-        order.items.forEach((item) => {
-          const menuName = item.menu?.name || `메뉴 ${item.menu.id}`;
-          const currentCount = menuMap.get(menuName) || 0;
-          menuMap.set(menuName, currentCount + item.quantity);
-        });
-      }
+      if (order.status !== "COMPLETED") return;
+      order.items.forEach((item) => {
+        const menuName = item.menu?.name || `메뉴 ${item.menu.id}`;
+        menuMap.set(menuName, (menuMap.get(menuName) || 0) + item.quantity);
+      });
     });
 
     return Array.from(menuMap.entries())
-      .map(([name, count]) => ({
-        menu: name,
-        sales: count,
-        fill: getMenuColor(name),
-      }))
-      .sort((a, b) => b.sales - a.sales);
+      .map(([menu, sales]) => ({ menu, sales }))
+      .sort((a, b) => b.sales - a.sales)
+      .slice(0, 8)
+      .reverse();
   }, [orders]);
-
-  const chartConfig = React.useMemo(() => {
-    const config: ChartConfig = {
-      sales: {
-        label: "판매량",
-      },
-    };
-
-    menuSales.forEach((item) => {
-      config[item.menu] = {
-        label: item.menu,
-        color: getMenuColor(item.menu),
-      };
-    });
-
-    return config;
-  }, [menuSales]);
 
   if (menuSales.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-[250px] text-gray-500">
-        <div className="text-4xl mb-2">📊</div>
-        <p className="text-sm">판매 데이터가 없습니다</p>
+      <div className="flex h-full items-center justify-center text-xl text-gray-500">
+        판매 데이터가 없습니다
       </div>
     );
   }
 
-  const getChartWidth = () => {
-    const menuCount = menuSales.length;
-    if (menuCount <= 2) return "w-1/4";
-    if (menuCount <= 4) return "w-1/2";
-    if (menuCount <= 6) return "w-3/4";
-    return "w-full";
-  };
-
   return (
-    <ChartContainer
-      config={chartConfig}
-      className={`mx-auto h-full ${getChartWidth()}`}
-    >
-      <BarChart data={menuSales}>
-        <CartesianGrid vertical={false} />
-        <XAxis
-          dataKey="menu"
-          tickLine={false}
-          tickMargin={10}
-          axisLine={true}
-          tickFormatter={(value) => value.slice(0, 10)}
-        />
+    <ChartContainer config={chartConfig} className="aspect-auto h-full w-full">
+      <BarChart
+        data={menuSales}
+        layout="vertical"
+        margin={{ left: 8, right: 48, top: 8, bottom: 8 }}
+      >
+        <XAxis type="number" hide />
         <YAxis
+          type="category"
+          dataKey="menu"
+          width={210}
           tickLine={false}
           axisLine={false}
-          tickMargin={8}
-          tickFormatter={(value) => `${Math.round(value)}개`}
-          domain={[0, "dataMax"]}
-          allowDecimals={false}
+          tick={{ fontSize: 20, fill: "#111827" }}
         />
-        <Bar dataKey="sales" />
         <ChartTooltip content={<ChartTooltipContent />} />
-        <ChartLegend content={<ChartLegendContent />} />
+        <Bar dataKey="sales" radius={[0, 6, 6, 0]} barSize={28}>
+          {menuSales.map((item, index) => (
+            <Cell
+              key={item.menu}
+              fill={BAR_COLORS[(menuSales.length - 1 - index) % BAR_COLORS.length]}
+            />
+          ))}
+          <LabelList
+            dataKey="sales"
+            position="right"
+            style={{ fontSize: 20, fontWeight: 700, fill: "#111827" }}
+          />
+        </Bar>
       </BarChart>
     </ChartContainer>
   );

@@ -11,7 +11,6 @@ interface OrderCardProps {
 
 const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
   const completeOrder = useOrderStore((state) => state.completeOrder);
-  const deleteOrder = useOrderStore((state) => state.deleteOrder);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -102,20 +101,11 @@ const OrderCard = ({ order, layout = "list" }: OrderCardProps) => {
           </div>
         </div>
 
-        <div className="p-3 bg-white border-t border-gray-100 flex gap-2">
-          {order.status === "IN_PROGRESS" && (
-            <button
-              onClick={() => deleteOrder(order.id)}
-              className="flex-1 bg-red-300 hover:bg-red-400 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
-            >
-              취소
-            </button>
-          )}
-
+        <div className="p-3 bg-white border-t border-gray-100">
           {order.status === "IN_PROGRESS" && (
             <button
               onClick={() => completeOrder(order.id)}
-              className="flex-2 px-3 py-2 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
+              className="w-full px-3 py-2 bg-green-500 hover:bg-green-600 text-white font-medium rounded-lg transition-colors duration-200 text-sm"
             >
               완료
             </button>

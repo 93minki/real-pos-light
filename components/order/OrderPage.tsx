@@ -1,8 +1,16 @@
 "use client";
 
+import { useOrderStore } from "@/store/useOrderStore";
+import { useEffect } from "react";
 import OrderList from "./OrderList";
 
 const OrderPage = () => {
+  const fetchTodayOrders = useOrderStore((state) => state.fetchTodayOrders);
+
+  useEffect(() => {
+    fetchTodayOrders();
+  }, [fetchTodayOrders]);
+
   return (
     <div className="w-full h-dvh flex flex-col sm:flex-row gap-4 px-4 pt-11 sm:pt-18 pb-2">
       <div className="flex-[2] sm:flex-[3] min-h-0">
@@ -16,7 +24,7 @@ const OrderPage = () => {
               조리중이거나 대기중인 주문들
             </p>
           </div>
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 min-h-0 p-4">
             <OrderList statusFilter={"IN_PROGRESS"} layout="grid" />
           </div>
         </div>
@@ -33,7 +41,7 @@ const OrderPage = () => {
               최근 완료된 주문들
             </p>
           </div>
-          <div className="flex-1 overflow-y-auto p-4">
+          <div className="flex-1 min-h-0 p-4">
             <OrderList statusFilter={"COMPLETED"} />
           </div>
         </div>

@@ -97,7 +97,7 @@ const ChartTooltipContent = React.forwardRef<
       <div
         ref={ref}
         className={cn(
-          "grid min-w-[8rem] items-start gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-xs shadow-xl",
+          "grid min-w-[12rem] items-start gap-2 rounded-lg border border-border/50 bg-background px-4 py-3 text-2xl shadow-xl",
           className
         )}
       >
@@ -111,7 +111,7 @@ const ChartTooltipContent = React.forwardRef<
             <div
               key={item.dataKey}
               className={cn(
-                "flex w-full flex-wrap items-stretch gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:text-muted-foreground",
+                "flex w-full flex-wrap items-stretch gap-3 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:text-muted-foreground",
                 color || item.color
               )}
             >
@@ -124,13 +124,13 @@ const ChartTooltipContent = React.forwardRef<
                   item.payload
                 )
               ) : (
-                <div className="flex flex-1 items-center gap-2 [&>svg]:h-2.5 [&>svg]:w-2.5 [&>svg]:flex-shrink-0 [&>svg]:text-muted-foreground">
+                <div className="flex flex-1 items-center gap-3 [&>svg]:h-4 [&>svg]:w-4 [&>svg]:flex-shrink-0 [&>svg]:text-muted-foreground">
                   {!hideIndicator && (
                     <div
                       className={cn(
                         "shrink-0 rounded-[2px] border-[--color-border] bg-[--color-bg]",
                         {
-                          "h-2.5 w-2.5": indicator === "dot",
+                          "h-4 w-4": indicator === "dot",
                           "w-0 border-l-2": indicator === "line",
                           "w-0 border-l-2 border-dashed":
                             indicator === "dashed",

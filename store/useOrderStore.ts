@@ -16,7 +16,7 @@ interface OrderStoreActions {
     items: Array<{ menuId: number; quantity: number; price: number }>
   ) => Promise<boolean>;
   completeOrder: (orderId: number) => void;
-  deleteOrder: (orderId: number) => void;
+  deleteOrder: (orderId: number) => Promise<boolean>;
 }
 
 type OrderStoreType = OrderStoreStates & OrderStoreActions;

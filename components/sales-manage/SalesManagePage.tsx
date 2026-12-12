@@ -1,7 +1,7 @@
 "use client";
 
 import { Order } from "@/lib/types/Order";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Calendar } from "./Calendar";
 import DailyOrderList from "./DailyOrderList";
 import DailySalesBarChart from "./DailySalesBarChart";
@@ -36,15 +36,17 @@ const SalesManagePage = () => {
     fetchMonthlyOrders();
   }, [year, month]);
 
-  const dailyOrders = monthlyOrders.filter((order) => {
-    const orderDate = new Date(order.createdAt);
-    return (
-      orderDate.getFullYear() === year &&
-      orderDate.getMonth() === month - 1 &&
-      orderDate.getDate() === day &&
-      order.status === "COMPLETED"
-    );
-  });
+  const dailyOrders = useMemo(() => {
+    return monthlyOrders.filter((order) => {
+      const orderDate = new Date(order.createdAt);
+      return (
+        orderDate.getFullYear() === year &&
+        orderDate.getMonth() === month - 1 &&
+        orderDate.getDate() === day &&
+        order.status === "COMPLETED"
+      );
+    });
+  }, [monthlyOrders, year, month, day]);
 
   const sortedOrders = dailyOrders.sort(
     (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
@@ -59,8 +61,8 @@ const SalesManagePage = () => {
 
   return (
     <div className="w-full h-dvh bg-gray-50 p-6 pt-18 xl:pt-20">
-      <div className="grid grid-cols-12 grid-rows-3 gap-6 h-full">
-        <div className="col-span-3 xl:col-span-3 flex items-center justify-center  ">
+      <div className="grid h-full grid-cols-1 gap-6 lg:grid-cols-[28rem_minmax(0,1fr)]">
+        <div className="flex min-h-0 w-full max-w-[28rem] flex-col gap-4">
           <Calendar
             year={year}
             setYear={setYear}
@@ -69,32 +71,37 @@ const SalesManagePage = () => {
             day={day}
             setDay={setDay}
           />
+          <div className="min-h-0 flex-1">
+            <MonthlySalesChart
+              orders={monthlyOrders}
+              year={year}
+              month={month}
+            />
+          </div>
         </div>
 
-        <div className="col-span-9 xl:col-span-9 row-span-3 bg-white rounded-xl shadow-sm border border-gray-200 h-full flex flex-col">
+        <div className="flex h-full min-h-0 flex-col rounded-xl border border-gray-200 bg-white shadow-sm">
           {chartOrList === "chart" ? (
             <div className="p-6 flex flex-col h-full">
               <div className="flex items-center justify-between flex-none mb-4">
                 <h2
-                  className="text-lg font-semibold text-gray-900 cursor-pointer"
+                  className="text-2xl font-bold text-gray-900 cursor-pointer"
                   onClick={() => setChartOrList("list")}
                 >
-                  메뉴별 판매량 차트
+                  {month}월 {day}일 판매량
                 </h2>
-                <p className="text-xl text-gray-600 font-bold flex flex-col">
-                  <span>총 {dailySales.toLocaleString()}원</span>
-                  <span className="text-xs">
-                    {sortedOrders.length}건의 완료된 주문
+                <p className="text-2xl text-gray-900 font-bold flex flex-col items-end">
+                  <span>{dailySales.toLocaleString()}원</span>
+                  <span className="text-lg font-medium text-gray-600">
+                    완료 주문 {sortedOrders.length}건
                   </span>
                 </p>
               </div>
-              <div className="flex flex-col gap-4 min-h-0 flex-1">
-                <div className="flex-1 min-h-0 overflow-hidden">
+              <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto">
+                <div className="h-[420px] shrink-0">
                   <DailySalesBarChart orders={dailyOrders} />
                 </div>
-                <div className="flex-none">
-                  <HourlySalesChart orders={dailyOrders} />
-                </div>
+                <HourlySalesChart orders={dailyOrders} />
               </div>
             </div>
           ) : (
@@ -125,10 +132,6 @@ const SalesManagePage = () => {
               </div>
             </div>
           )}
-        </div>
-
-        <div className="col-span-3 xl:col-span-3 flex flex-col justify-center row-span-2">
-          <MonthlySalesChart orders={monthlyOrders} year={year} month={month} />
         </div>
       </div>
     </div>

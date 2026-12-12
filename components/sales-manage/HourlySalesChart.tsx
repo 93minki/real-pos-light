@@ -1,135 +1,129 @@
-import { getMenuColor } from "@/lib/chartColors";
 import { Order } from "@/lib/types/Order";
-import { useMemo } from "react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  ChartConfig,
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  XAxis,
-} from "../ui/chart";
-
-const generateChartData = (orders: Order[]) => {
-  const hourlyData: Array<{ hour: string; [key: string]: number | string }> =
-    Array.from({ length: 24 }, (_, index) => {
-      const hour = index.toString().padStart(2, "0");
-      return {
-        hour: `${hour}:00`,
-        total: 0,
-      };
-    });
-
-  const menuNames = new Set<string>();
-
-  orders.forEach((order) => {
-    const orderDate = new Date(order.createdAt);
-    const hour = orderDate.getHours();
-
-    order.items.forEach((item) => {
-      const menuName = item.menu.name;
-      menuNames.add(menuName);
-
-      if (!hourlyData[hour][menuName]) {
-        hourlyData[hour][menuName] = 0;
-      }
-      hourlyData[hour][menuName] =
-        (hourlyData[hour][menuName] as number) + item.quantity;
-      hourlyData[hour].total =
-        (hourlyData[hour].total as number) + item.quantity;
-    });
-  });
-
-  const config: ChartConfig = {};
-  menuNames.forEach((menuName) => {
-    config[menuName] = {
-      label: menuName,
-    };
-  });
-
-  return {
-    data: hourlyData,
-    config,
-    menuNames: Array.from(menuNames),
-  };
-};
-const CustomLegend = ({
-  menuNames,
-  colors,
-}: {
-  menuNames: string[];
-  colors: string[];
-}) => {
-  return (
-    <div className="flex flex-wrap justify-center gap-4 p-2 bg-gray-50 rounded-lg">
-      {menuNames.map((menuName, index) => (
-        <div key={menuName} className="flex items-center gap-2">
-          <div
-            className="w-4 h-4 rounded-sm"
-            style={{ backgroundColor: colors[index % colors.length] }}
-          />
-          <span className="text-sm font-medium text-gray-700">{menuName}</span>
-        </div>
-      ))}
-    </div>
-  );
-};
+import { useEffect, useMemo, useState } from "react";
+import { Bar, BarChart, Cell, XAxis, YAxis } from "recharts";
+import { ChartConfig, ChartContainer, ChartTooltip, ChartTooltipContent } from "../ui/chart";
 
 interface HourlySalesChartProps {
   orders: Order[];
 }
 
+const chartConfig = {
+  total: { label: "판매 잔 수", color: "#1d4ed8" },
+} satisfies ChartConfig;
+
+const menuTotalsForHour = (orders: Order[], hour: number) => {
+  const menuMap = new Map<string, number>();
+  orders.forEach((order) => {
+    if (new Date(order.createdAt).getHours() !== hour) return;
+    order.items.forEach((item) => {
+      const menuName = item.menu?.name || `메뉴 ${item.menu.id}`;
+      menuMap.set(menuName, (menuMap.get(menuName) || 0) + item.quantity);
+    });
+  });
+  return Array.from(menuMap.entries())
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+};
+
 export function HourlySalesChart({ orders }: HourlySalesChartProps) {
-  const { chartData, chartConfig, menuNames, colors, totalByHour } =
-    useMemo(() => {
-      const { data, config, menuNames: menus } = generateChartData(orders);
-      const colors = menus.map((menuName) => getMenuColor(menuName));
+  const hourly = useMemo(() => {
+    const totals = Array.from({ length: 24 }, () => 0);
+    orders.forEach((order) => {
+      const hour = new Date(order.createdAt).getHours();
+      order.items.forEach((item) => {
+        totals[hour] += item.quantity;
+      });
+    });
 
-      const totalByHour = new Map(
-        data.map((item) => [item.hour, item.total as number])
-      );
+    const active = totals
+      .map((total, hour) => ({ hour, total }))
+      .filter((item) => item.total > 0);
+    if (active.length === 0) return [];
 
-      return {
-        chartData: data,
-        chartConfig: config,
-        menuNames: menus,
-        colors,
-        totalByHour,
-      };
-    }, [orders]);
+    const start = active[0].hour;
+    const end = active[active.length - 1].hour;
+    return totals.slice(start, end + 1).map((total, index) => ({
+      hour: start + index,
+      label: `${start + index}시`,
+      total,
+    }));
+  }, [orders]);
+
+  const orderKey = orders.map((order) => order.id).join(",");
+  const [selectedHour, setSelectedHour] = useState<number | null>(null);
+
+  useEffect(() => {
+    const busiest = hourly.reduce<{ hour: number; total: number } | null>(
+      (best, item) => (best === null || item.total > best.total ? item : best),
+      null
+    );
+    setSelectedHour(busiest && busiest.total > 0 ? busiest.hour : null);
+  }, [orderKey, hourly]);
+
+  const hourMenus = useMemo(() => {
+    if (selectedHour === null) return [];
+    return menuTotalsForHour(orders, selectedHour);
+  }, [orders, selectedHour]);
+
+  if (hourly.length === 0) {
+    return (
+      <div className="flex h-full items-center justify-center text-xl text-gray-500">
+        판매 데이터가 없습니다
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col">
-      <ChartContainer config={chartConfig} className="w-full h-[400px]">
-        <BarChart accessibilityLayer data={chartData} margin={{ bottom: 20 }}>
-          <CartesianGrid vertical={false} />
-          <XAxis
-            dataKey="hour"
-            tickLine={false}
-            tickMargin={10}
-            axisLine={false}
-            tick={{ fontSize: 12 }}
-            tickFormatter={(value) => {
-              const total = totalByHour.get(value) || 0;
-              return `${value} (${total})`;
+    <div className="flex h-full flex-col gap-3">
+      <div className="flex items-baseline justify-between gap-3">
+        <h3 className="text-2xl font-bold text-gray-900">시간별 판매</h3>
+        <p className="text-lg text-gray-600">막대를 누르면 그 시간 메뉴가 나옵니다</p>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <ChartContainer config={chartConfig} className="aspect-auto min-h-[180px] w-full flex-1">
+          <BarChart
+            data={hourly}
+            margin={{ left: 0, right: 8, top: 8, bottom: 8 }}
+            onClick={(state) => {
+              const hour = state?.activePayload?.[0]?.payload?.hour;
+              if (typeof hour === "number") setSelectedHour(hour);
             }}
-          />
-          <ChartTooltip content={<ChartTooltipContent hideLabel />} />
-
-          {menuNames.map((menuName, index) => (
-            <Bar
-              key={menuName}
-              dataKey={menuName}
-              stackId="sales"
-              fill={colors[index]}
+          >
+            <XAxis
+              dataKey="label"
+              tickLine={false}
+              axisLine={false}
+              tick={{ fontSize: 16, fill: "#111827" }}
+              interval={0}
             />
-          ))}
-        </BarChart>
-      </ChartContainer>
-
-      <CustomLegend menuNames={menuNames} colors={colors} />
+            <YAxis hide />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <Bar dataKey="total" radius={[6, 6, 0, 0]} cursor="pointer">
+              {hourly.map((item) => (
+                <Cell
+                  key={item.hour}
+                  fill={item.hour === selectedHour ? "#1d4ed8" : "#bfdbfe"}
+                />
+              ))}
+            </Bar>
+          </BarChart>
+        </ChartContainer>
+        <div>
+          <p className="mb-2 text-3xl font-bold text-gray-900">{selectedHour}시</p>
+          <ul className="space-y-2">
+            {hourMenus.map((menu) => (
+              <li
+                key={menu.name}
+                className="flex items-baseline justify-between gap-4 text-2xl"
+              >
+                <span className="font-medium text-gray-900">{menu.name}</span>
+                <span className="shrink-0 font-bold text-gray-900">{menu.count}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   );
 }
